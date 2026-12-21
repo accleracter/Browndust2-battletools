@@ -1,12 +1,16 @@
 # 潮汐 · Browndust2 Battle Tools
 
-## 水之统治者 T15 本机求解器 5.4.0
+## 水之统治者 T15 本机求解器 5.5.0
 
-**[直接下载 Windows 64 位 EXE](https://github.com/accleracter/Browndust2-battletools/releases/download/v5.4.0/Tide-T15-5.4.0-win-x64.exe)**　·　[含示例的完整 ZIP](https://github.com/accleracter/Browndust2-battletools/releases/download/v5.4.0/Tide-T15-5.4.0.zip)　·　[离线网页版](https://github.com/accleracter/Browndust2-battletools/releases/download/v5.4.0/Tide-T15-5.4.0.html)　·　[发布说明](https://github.com/accleracter/Browndust2-battletools/releases/tag/v5.4.0)
+**[直接下载 Windows 64 位 EXE](https://github.com/accleracter/Browndust2-battletools/releases/latest/download/Tide-T15-win-x64.exe)**　·　[含示例的完整 ZIP](https://github.com/accleracter/Browndust2-battletools/releases/latest/download/Tide-T15.zip)　·　[离线网页版](https://github.com/accleracter/Browndust2-battletools/releases/latest/download/Tide-T15.html)　·　[发布说明](https://github.com/accleracter/Browndust2-battletools/releases/latest)
 
 作者 · 菲比 × Codex
 
 下载 EXE 后双击即可运行，无需配置文件。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 运行时。也可用 Edge 或 Chrome 打开离线 HTML。
+
+**分享给公会成员时，请复制上方的下载链接。** 这些链接会指向最新正式版。带有 `/download/v5.4.0/` 的旧链接仍然下载 5.4.0。已经下载的程序需要手动更新。
+
+5.5.0 会比较内肯专武的 8 种主属性搭配。点专武图标可以锁定一条或两条主属性。求解后展开「手套与专武对比」，可在相同排轴和副词条下核对双核魔力、超杀和关键余量。导入旧结果会保留原配装，重新求解即可启用新规则。
 
 在共用装备里录入武器、项链和手套，按实际持有情况设置专属、服装破度和爆发上限，点击「开始求解」。程序使用本机 CPU 比较双 ET、单 ET 和无 ET 的可用路线，并从 T15 往前检查 SP。结果可导出后复算。限时搜索不保证全局最优，模拟结果请在游戏里核对。
 

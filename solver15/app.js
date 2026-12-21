@@ -6,7 +6,7 @@ const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i)
 const en=()=>Math.max(1,Math.min(64,navigator.hardwareConcurrency||4))
 const native=window.chrome?.webview
 const fresh=()=>({...defaults(),team:3,threads:Math.max(1,Math.min(4,en()-1))})
-let scope='all',spFinal=null
+let scope='all',spFinal=null,gearFinal=null
 const key='tide-solver-15.v1'
 let c=fresh(),running=false,result={},choice='safe',workers=[],logs=[],timer,startTime,runID=0,dirty=false,warm=false,runConfig,selectedTab=0
 function msg(str=''){$('msg').textContent=str}
@@ -25,7 +25,7 @@ function table(head,rows,cl=''){return '<div class="scroll"><table class="'+cl+'
 const shortNames=['芮','海','黛','葛','克','ET1','内','达','ET2']
 const label=x=>Number(x)===-1?'未持有':'+'+x,fire=x=>Number(x)===0?'未开放':x+' 火'
 const slotLabel=q=>slotNames[slots.indexOf(itemsById[q.id].slot)]
-const statText=q=>q.main.map(k=>attrs[k]).join('＋'),subs=q=>[...new Set(q.used)].map(k=>attrs[k]+'×'+q.used.filter(v=>k===v).length).join(' ')
+const statText=q=>q.main.map(k=>q.id==='gear-35'?weaponStat(k):attrs[k]).join('＋'),subs=q=>[...new Set(q.used)].map(k=>attrs[k]+'×'+q.used.filter(v=>k===v).length).join(' ')
 const pip=(u)=>'<div class="pips">'+[['魔力',u.stat],['生命',u.hp],['物防',u.def+'%'],['暴率',u.cr+'%'],['暴伤',u.cd+'%'],['风伤',u.prop+'%']].map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('')+'</div>'
 function shownRoles(){
  const mode=teamModes(c)[0]
@@ -77,12 +77,13 @@ function update(){
  $('duration').textContent=Math.min(seconds,c.seconds).toFixed(1)+' / '+c.seconds+' 秒'
  $('progress').style.width=Math.min(100,100*seconds/c.seconds)+'%'
  const sum=k=>logs.reduce((a,v)=>a+(v?.[k]||0),0)
- $('tried').textContent=(sum('tried')+(spFinal?.checked||0)).toLocaleString()
- $('kills').textContent=(sum('kills')+(spFinal?.kills||0)).toLocaleString()
+ $('tried').textContent=(sum('tried')+(spFinal?.checked||0)+(gearFinal?.checked||0)).toLocaleString()
+ $('kills').textContent=(sum('kills')+(spFinal?.kills||0)+(gearFinal?.kills||0)).toLocaleString()
  $('kits').textContent=sum('sets').toLocaleString()
  $('best').textContent=result.over?fmt(result.over.over)+' 亿':'—'
  const checks=sum('spChecks')+(spFinal?.checked||0)
  $('live').textContent=(running?logs.filter(Boolean).length+' / '+c.threads+' 线程在计算。':'')+'已评估 '+sum('round')+' 轮，副词条复算 '+sum('affixChecks').toLocaleString()+' 次，SP 调整复算 '+checks.toLocaleString()+' 次。'
+ if(gearFinal)$('live').textContent+='手套与专武复核 '+gearFinal.checked.toLocaleString()+' 次。'
  if(running&&seconds>=c.seconds)stop('到时完成')
 }
 function stop(title='已停止'){
@@ -91,6 +92,8 @@ function stop(title='已停止'){
  if(result.over||result.near){
   try{spFinal=finishSP(runConfig,result)}
   catch(e){msg('SP 倒推未完成，已保留通过复算的候选。'+e.message)}
+  try{gearFinal=finishGear(runConfig,result)}
+  catch(e){msg('手套与专武复核未完成。'+e.message)}
  }
  $('status').textContent=title;update()
  if(!result.over&&!result.near)$('live').textContent=logs.find(y=>y?.sp)?.sp||'没有可执行的完整分支，请核对服装、爆发与 SP。'
@@ -102,7 +105,7 @@ function run(){
  validate(c);automaticArmor(c);pairOptions(c);inventory();save()
  if([1,18,19].some(i=>c.lv[i]===-1))throw Error('当前开局需要水上精灵、明月和诡计恋人。')
  if(c.threads>en())throw Error('线程数不能高于检测到的 '+en()+' 个逻辑核。')
- runConfig=structuredClone(c);dirty=false;running=true;result={};logs=[];spFinal=null;choice=c.objective;scope='all';lock(true);msg()
+ runConfig=structuredClone(c);dirty=false;running=true;result={};logs=[];spFinal=null;gearFinal=null;choice=c.objective;scope='all';lock(true);msg()
  startTime=performance.now();let token=++runID
  $('status').textContent='求解中';tab(2)
  const url=URL.createObjectURL(new Blob([document.querySelector('#engine').textContent,document.querySelector('#worker').textContent],{type:'text/javascript'}))
@@ -179,7 +182,7 @@ function routeBoard(){
   const win=result[branchKey(k,'over')],near=result[branchKey(k,'near')],safe=result[branchKey(k,'safe')]
   const value=win?'超杀 '+fmt(win.total-HP)+' 亿':near?'未通过':running?'搜索中':'未找到完整轴'
   const extra=win?'最佳关键余量 '+(safe.margin*100).toFixed(2)+'%':near?.reason||'等待完整候选'
-  const n=logs.reduce((sum,p)=>sum+(p?.routeCounts?.[k]||0),spFinal?.byRoute[k]||0)
+  const n=logs.reduce((sum,p)=>sum+(p?.routeCounts?.[k]||0),(spFinal?.byRoute[k]||0)+(gearFinal?.byRoute[k]||0))
   return '<button data-act="pickRoute" data-idx="'+k+'" class="'+(scope===k?'active':'')+'" '+(!win&&!near?'disabled':'')+'>'+routeNames[k]+'<strong class="'+(win?'good':'amber')+'">'+value+'</strong><small>'+esc(extra)+'</small>'+(n?'<small>已评估 '+n.toLocaleString()+' 次</small>':'')+'</button>'
  }).join('')
  return '<section class="routesPanel panel"><div class="spread"><h2>路线对比</h2><button data-act="pickRoute" data-idx="all" class="'+(scope==='all'?'active':'')+'">综合最优</button></div><div class="routeRows">'+rows+'</div><p class="space">点击路线查看排轴。最高超杀与最佳关键余量分别计算，可能对应不同方案。</p></section>'
@@ -219,7 +222,10 @@ function draw(){
   const state=d.auraHeld?'十字光环 1 项，加上自身持有光环 1 项':'未持有光环'
   text+='<div class="panel space"><b>T'+d.u+' 水压前　黛安娜 '+owner.count+' 项</b>　<span class="'+(owner.clear?'amber':'good')+'">'+(owner.clear?'被驱散':'保留')+'</span>　'+state+'<p>内肯 '+d.rows[6].count+' 项　·　达菲 '+d.rows[7].count+' 项　·　达到 '+d.limit+' 项触发驱散。'+(owner.clear&&d.auraHeld?'本次光环已失效，重新施放后才会生效。':'')+'</p></div>'
  }
- if(!running)text+=spReport(v,r===group.safe?'safe':'over')
+ if(!running){
+  const metric=r===group.safe?'safe':'over'
+  text+=spReport(v,metric)+gloveReport(runConfig,r,v,metric)
+ }
  const info=[7,6].map(i=>recommendations(i,s.roster[i])).join('')
  text+='<div class="pair space">'+info+'</div>'
  text+='<details><summary>全队装备、破度与爆发设置</summary>'+table(['队员','魔力 / 攻击','HP','物防',...slotNames],[7,6,0,1,2,3,4].map(i=>{let u=s.roster[i];return [s.role[i],u.stat,u.hp,u.def+'%',...u.pieces.map(q=>'<b>'+itemLabel(itemsById[q.id])+'</b><br>'+q.grade+' · '+q.score+' 分<br>'+statText(q)+'<br>'+subs(q))]}))
@@ -254,7 +260,7 @@ $('file').onchange=async e=>{
   }
   for(let prefix of ['',...routeKeys.map(id=>id+'_')])ensure(!!res[prefix+'safe']===!!res[prefix+'over'],'缺少击杀结果')
   if(cfg.threads>en())cfg.threads=en()
-  c=cfg;result=res;choice=c.objective;scope='all';logs=[];spFinal=null;runConfig=structuredClone(c)
+  c=cfg;result=res;choice=c.objective;scope='all';logs=[];spFinal=null;gearFinal=null;runConfig=structuredClone(c)
   if(legacy)c.dianaP3='off'
   dirty=!!legacy;refresh();save()
   $('status').textContent=res.over||res.near?'已复算':'已载入配置'

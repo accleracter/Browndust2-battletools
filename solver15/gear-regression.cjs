@@ -58,7 +58,7 @@ for(const file of files){
    const rolls=[n.rolls,f.rolls]
    const {total,over}=q.z,margin=Math.min(...q.gates.map(g=>g[1]))
    const score=name==='over'?over:margin*1e6+over/HP
-   if(!best||score>best.score)best={...prev,picks,rolls,total,over,margin,score,min:q.life.min}
+   if(!best||score>best.score)best={...prev,picks,rolls,weaponMain:n.weaponMain,total,over,margin,score,min:q.life.min}
   }
   assert(best)
   assert(best.score>=prev.score-1e-5)

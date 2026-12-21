@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyTitle("潮汐 · T15 本机求解器")]
 [assembly:AssemblyDescription("棕色尘埃 2 · T15 水之统治者本机求解器　作者 · 菲比 × Codex")]
 [assembly:AssemblyProduct("潮汐 · T15 本机求解器")]
-[assembly:AssemblyVersion("5.4.0.0")]
+[assembly:AssemblyVersion("5.5.0.0")]
 static class Program {
  public static byte[] FileBytes(string key) {
     using (var data=Assembly.GetExecutingAssembly().GetManifestResourceStream(key))

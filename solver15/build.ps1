@@ -23,9 +23,9 @@ try {
     $refs += @("/resource:$sdk\runtimes\win-x64\native\WebView2Loader.dll,loader",
         "/resource:$sdk\NOTICE.txt,Microsoft.WebView2.NOTICE",
         "/resource:$sdk\LICENSE.txt,Microsoft.WebView2.LICENSE",
-        '/resource:..\dist\Tide-T15-5.4.0.html,app')
+        '/resource:..\dist\Tide-T15-5.5.0.html,app')
     $csc = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-    & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /win32manifest:app.manifest /win32icon:app.ico /out:..\dist\Tide-T15-5.4.0-win-x64.exe @refs Desktop.cs
+    & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /win32manifest:app.manifest /win32icon:app.ico /out:..\dist\Tide-T15-5.5.0-win-x64.exe @refs Desktop.cs
     if ($LASTEXITCODE) { throw 'Windows build failed' }
 } finally {
     Pop-Location

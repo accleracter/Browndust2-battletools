@@ -9,8 +9,8 @@ module.exports = function artwork(releasePage) {
   if (releasePage) {
     const bytes = fs.readFileSync(releasePage)
     const hash = createHash('sha256').update(bytes).digest('hex')
-    if (hash !== '11edf775b8ae85edc4b90a7a3f3362f74c6d5ee912625d3e2f89643c4a924387')
-      throw Error('请使用 5.4.0 发行页中原始的离线 HTML 文件。')
+    if (hash !== 'f3666ac0e310f677dd0107c8357c7e73569061239ee5d67abc076c335d720f54')
+      throw Error('请使用 5.5.0 发行页中原始的离线 HTML 文件。')
     const record = bytes.toString('utf8').match(/^const art=(\{[^\n]+\});$/m)
     if (!record) throw Error('未找到对应版本的装备图标。')
     return JSON.parse(record[1])

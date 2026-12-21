@@ -23,6 +23,12 @@ function inventory(){
  }catch(e){$('live').textContent='请补齐装备后求解。';msg(e.message)}
 }
 let edit=null
+const weaponStat=k=>({auto:'自动择优',MATK:'固定魔力','MATK%':'百分比魔力',CR:'暴击率',CDMG:'暴击伤害'}[k]||attrs[k])
+function weaponFields(p){
+ return '<div class="sizing weaponFields">'+pieceStats(p).main.map((choices,i)=>
+  '<label>第'+(i+1)+'条主属性<select id="weaponMain'+i+'">'+opt(['auto',...Object.keys(choices)],p.mainLock?.[i]??'auto',weaponStat)+'</select></label>'
+ ).join('')+'</div>'
+}
 function openGear(j,slot,bulk=false){
  const p=j>=0?structuredClone(c.items[j]):bulk?null:{...structuredClone(items[slot]),score:18,who:0}
  const g=p&&itemsById[p.id]
@@ -32,8 +38,9 @@ function openGear(j,slot,bulk=false){
  const list=bulk?[]:db.gear.filter(x=>g.owner?x.id===g.id:x.slot===g.slot&&!x.owner&&(x.id===g.id||x.variants.at(-1).stats[2][2]['MATK%']))
  const gallery=list.map(x=>tile(x.id,'pickGear','data-gear="'+x.id+'" aria-pressed="'+(p.id===x.id)+'"',p.id===x.id?'chosen':'')).join('')
  const fields=bulk?'':'<label>品级<select id="quality">'+opt(g.variants.map(x=>x.grade),p.grade)+'</select></label>'
- const hint=bulk?'只修改共用武器、项链和手套，内肯专武的精炼分单独保留。':g.owner?'仅限内肯装备。取消勾选「内肯持有专武」可停用。':'由求解器分配给达菲或内肯。拥有多件相同装备时，每件各录入一次。'
+ const hint=bulk?'只修改共用武器、项链和手套，内肯专武的精炼分单独保留。':g.owner?'默认比较全部 8 种主属性搭配。若不打算改某一条，可单独锁定。专属加成始终保留。':'由求解器分配给达菲或内肯。拥有多件相同装备时，每件各录入一次。'
  $('gearEditor').innerHTML=(bulk?'':'<div class="gallery">'+gallery+'</div>')+'<div class="sizing">'+fields+'<label>精炼分<input id="refine" type="number" min="0" max="24" step="1" required value="'+(p?.score??18)+'"></label></div><p>'+hint+'</p><p id="gearError" class="bad"></p><div class="editActions">'+(j>=0&&!g.owner?'<button data-act="removeGear" class="bad">删除</button><button data-act="copyGear">另存一件</button>':'')+'<button data-act="cancelGear">取消</button><button data-act="saveGear" class="cta">'+(bulk?'应用':'保存')+'</button></div>'
+ if(p?.id==='gear-35')$('gearEditor').querySelector('.sizing').insertAdjacentHTML('afterend',weaponFields(p))
  $('gearDialog').showModal()
 }
 function gearAction(button){
@@ -64,6 +71,10 @@ function gearAction(button){
    if(bulk){for(const v of c.items)if(sharedItem(v))v.score=value}
    else{
     p.grade=$('quality').value;p.score=value
+    if(p.id==='gear-35'){
+     p.mainLock=[0,1].map(i=>$('weaponMain'+i).value)
+     p.main=weaponMains(p)[0]
+    }
     effects(p)
     if(j<0||act==='copyGear'){
      ensure(c.items.length<400,'装备库已满')
@@ -77,7 +88,38 @@ function gearAction(button){
 function recommendations(i,u){
  const lines=[0,3,4,1,2].map(n=>{
   const p=u.pieces[n]
-  return '<div class="rec">'+gearPic(p.id)+'<div>'+itemLabel(itemsById[p.id])+'<small>'+p.grade+' · '+p.score+' 分 · '+statText(p)+'</small></div><b>'+subs(p)+'</b></div>'
+  const bonus=p.id==='gear-35'?'<small>专属加成 · 魔力 +'+pieceStats(p).ex['MATK%'][1]+'%</small>':''
+  return '<div class="rec">'+gearPic(p.id)+'<div>'+itemLabel(itemsById[p.id])+'<small>'+p.grade+' · '+p.score+' 分 · '+statText(p)+'</small>'+bonus+'</div><b>'+subs(p)+'</b></div>'
  }).join('')
  return '<div class="player"><div class="spread"><h3>'+fighters[i]+'</h3><small>最终配装与副词条</small></div>'+pip(u)+'<div class="rollList">'+lines+'</div></div>'
+}
+function gloveReport(cfg,r,v,metric){
+ const parts=v.s.roster[6].pieces
+ const pairs=pairOptions(cfg,true)[4],best=new Map(),limit=48
+ const active={...r,weaponMain:parts[0].id==='gear-35'?parts[0].main:undefined,nStat:v.s.roster[6].stat,fStat:v.s.roster[7].stat}
+ const desc=i=>{
+  const p=cfg.items[i]
+  return itemLabel(itemsById[p.id])+' · '+p.grade+' · '+p.score+' 分'
+ }
+ const current=[]
+ for(const choice of gloveChecks(cfg,r,v,pairs.slice(0,limit),true)){
+  const k=choice.picks[4].join('/')
+  if(choice.weaponMain&&k===r.picks[4].join('/'))current.push(choice)
+  if(gloveBetter(cfg,choice,best.get(k),metric))best.set(k,choice)
+ }
+ const selected=x=>x.picks[4].join('/')===active.picks[4].join('/')&&String(x.weaponMain)===String(active.weaponMain)
+ const others=[...best.values()].filter(x=>!selected(x)).sort((a,b)=>gloveRank(b,metric)-gloveRank(a,metric))
+ const rows=[active,...others].map((x,i)=>[
+  i?'对照':'<b>本轴</b>',...x.picks[4].map(desc),x.weaponMain?x.weaponMain.map(weaponStat).join(' / '):'未佩戴',
+  x.nStat+' / '+x.fStat,x.win?fmt(x.over)+' 亿':esc(x.reason),x.win?(x.margin*100).toFixed(3)+'%':'—'
+ ])
+ const scope=pairs.length>limit?'仅展示当前配装和排序靠前的 '+limit+' 种手套分配。':''
+ let detail=''
+ if(current.length>1){
+  current.sort((a,b)=>Number(selected(b))-Number(selected(a))||gloveRank(b,metric)-gloveRank(a,metric))
+  const stats=current.map(x=>[selected(x)?'<b>本轴</b>':'对照',...x.weaponMain.map(weaponStat),x.nStat,
+   x.win?fmt(x.over)+' 亿':esc(x.reason),x.win?(x.margin*100).toFixed(3)+'%':'—'])
+  detail='<p>保持本轴手套分配，只更换内肯专武主属性，共 '+current.length+' 种组合。</p>'+table(['方案','第一条','第二条','内肯魔力','超杀或未通过原因','关键余量'],stats)
+ }
+ return '<details class="gearReport"><summary>手套与专武对比　｜　'+(metric==='safe'?'关键余量优先':'超杀优先')+'</summary><p>固定这条轴、其他部位和副词条。每种手套分配展示符合锁定条件的最佳专武主属性。魔力顺序为内肯 / 达菲。'+scope+'</p>'+table(['方案','内肯手套','达菲手套','内肯专武主属性','魔力','超杀或未通过原因','关键余量'],rows)+detail+'</details>'
 }

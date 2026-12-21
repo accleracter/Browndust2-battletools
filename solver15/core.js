@@ -55,6 +55,28 @@ function pieceStats(p){
  const main=arr.filter(v=>v[0]==='primary').map(q=>q[2]),sub=arr.find(v=>v[0]==='secondary')[2],ex=arr.find(v=>v[0]==='exclusive')?.[2]||{}
  return {it,main,sub,ex}
 }
+// Keep the two editable primaries separate from the fixed exclusive bonus.
+// Missing locks in old inventories mean automatic selection on the next run.
+function weaponMains(p){
+ if(p.id!=='gear-35')return [undefined]
+ const lock=p.mainLock??['auto','auto']
+ ensure(Array.isArray(lock)&&lock.length===2,'请检查内肯专武的两条主属性')
+ const [first,second]=pieceStats(p).main.map((options,i)=>{
+  ensure(lock[i]==='auto'||typeof lock[i]==='string'&&Object.hasOwn(options,lock[i]),'内肯专武主属性不合法')
+  return lock[i]==='auto'?Object.keys(options):[lock[i]]
+ })
+ return first.flatMap(l=>second.map(r=>[l,r]))
+}
+function resolveWeapon(p,main){
+ const options=weaponMains(p)
+ if(p.id!=='gear-35'){
+  ensure(main===undefined,'只有内肯专武可以切换主属性')
+  return p
+ }
+ const chosen=main===undefined?p.main:main
+ ensure(Array.isArray(chosen)&&chosen.length===2&&options.some(v=>v[0]===chosen[0]&&v[1]===chosen[1]),'方案中的内肯专武主属性与设置不符')
+ return {...p,main:chosen}
+}
 function effects(p){
  let {main,sub,ex}=pieceStats(p)
  ensure(Array.isArray(p.main)&&p.main.length===2&&Array.isArray(p.used)&&p.used.length===3,'装备词条数量不匹配')
@@ -79,6 +101,7 @@ function validate(c){
  for(let p of c.items){
   let it=itemsById[p.id];ensure(it&&[0,6,7].includes(p.who)&&typeof p.id==='string')
   if(it.owner){ensure(it.owner===baseSets[0][p.who]?.id&&!uniq.has(p.id));uniq.add(p.id)}
+  if(p.id==='gear-35')weaponMains(p)
   effects(p)
  }
  for(let i of [6,7])if(c.ex[i])ensure(uniq.has(i===6?'gear-35':'gear-209'))
@@ -116,14 +139,15 @@ function pairOptions(c,distinct=false){
  })
  return choices
 }
-function lineup(c,mode,picks,rolls){
+function lineup(c,mode,picks,rolls,weaponMain){
  return baseSets[mode].map((u,j)=>panel(u,j===6||j===7?picks.map((q,n)=>{
-  const v=c.items[q[j-6]]
+  let v=c.items[q[j-6]]
+  if(j===6&&n===0)v=resolveWeapon(v,weaponMain)
   return rolls?{...v,used:rolls[j-6][n]}:v
  }):u.pieces))
 }
-function create(c,mode,picks,node3=c.dianaP3==='on',rolls,route='double'){
- let lv=c.lv,roster=lineup(c,mode,picks,rolls)
+function create(c,mode,picks,node3=c.dianaP3==='on',rolls,route='double',weaponMain){
+ let lv=c.lv,roster=lineup(c,mode,picks,rolls,weaponMain)
  const L=levels.map((t,i)=>t?.[Math.max(0,lv[i]??5)]),v=(i,j=1)=>+L[i]['VALUE'+j],f=(i,a=0,j=1)=>(v(i,j)+a)/100
  const V={water:f(1,10,2),waterT:v(1,3),white:f(2),dream:f(3,25),dreamDef:1-f(3,0,3),topDef:1-f(4,20),bidol:f(5,40),crit:f(5,0,3),inn:f(6,50,2),innT:v(6),aura:f(7,20),acrit:f(7,0,2),tower:f(12,20),cap:v(12,3)+3,disc:f(13,40),et:et[Math.max(0,lv[14])]/100,q1:f(20,10),q2:f(20,5,2),shrine:f(21,5),libCr:f(9,0,2),libAtk:f(9,30),hot:f(10,10,2),roseCr:f(11,30,2),rose:f(11,2),mark:f(15,5),mummy:f(16,10),summer:f(17,15),sumDot:f(17,30,2),sumT:v(17,3),moon:f(18,100),moonDot:f(18,40,2),boom:f(19,40,2),pal:f(23,100),violet:f(24,10),deepViolet:f(24,30,2),esp:L[23].SP,vsp:L[24].SP}
  const sk=structuredClone(skills)

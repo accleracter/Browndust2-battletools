@@ -9,6 +9,9 @@
 .routesPanel button.active{color:var(--mint)}.routeRows small{line-height:1.5}
 .spReport{margin:12px 0}.spReport summary{cursor:pointer;color:var(--mint);line-height:1.6}
 .spReport p{margin:12px 0 7px;font-size:13px;line-height:1.7}.spReport td:last-child{white-space:normal}
+.gearReport{margin:12px 0}.gearReport summary{color:var(--mint);line-height:1.6}
+.gearReport p{margin:12px 0;font-size:13px}.gearReport td{font-size:13px}
+.gearReport tbody tr:first-child{background:#153237}.weaponFields select{width:100%}
 @media print{.routesPanel{display:none}}
 #inventory{background:#111b29;border:1px solid #304056;border-radius:13px;overflow:hidden}
 .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

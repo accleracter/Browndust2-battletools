@@ -45,7 +45,7 @@ function replay(c,r){
  const node3=r.node3===undefined?true:r.node3
  ensure(typeof node3==='boolean'&&(c.dianaP3==='auto'||node3===(c.dianaP3==='on')),'黛安娜第三潜能与结果不一致')
  if(r.rolls!==undefined)ensure(Array.isArray(r.rolls)&&r.rolls.length===2&&r.rolls.every(v=>Array.isArray(v)&&v.length===5&&v.every(t=>Array.isArray(t)&&t.length===3&&t.every(k=>typeof k==='string'))),'副词条信息不完整')
- let s=create(c,r.mode,r.picks,node3,r.rolls,route),a=s.encode(r.plan),y=verify(s,c,a)
+ let s=create(c,r.mode,r.picks,node3,r.rolls,route,r.weaponMain),a=s.encode(r.plan),y=verify(s,c,a)
  if(y?.z.invalid)throw Error('按当前规则复算，'+y.issue+'。请导入配置重新求解。')
  ensure(y&&!y.z.invalid&&y.z.total===r.total&&r.win===!y.issue,'结果未通过二次复算')
  return {...y,s,a}
@@ -87,6 +87,16 @@ function solver(c,tid,count,receive){
    if(!r||visited.has(r))continue
    visited.add(r)
    const base=replay(c,r),s=base.s
+   // A leader can appear very late in the equipment sweep. Try the same
+   // plan with alternate gloves and primaries before changing its actions.
+   for(const alt of gloveChecks(c,r,base,choices[4])){
+    tried++;legal++;affixChecks++;routeCounts[route]++
+    if(alt.win)keepWin(alt,alt.margin,()=>{
+     const {nStat,fStat,...candidate}=alt
+     return candidate
+    },route)
+    yield
+   }
    function* checks(){
     const best=yield* reverseSpend(c,base,key==='near'?c.objective:key)
     yield* spSweep(c,best)
@@ -119,7 +129,7 @@ function solver(c,tid,count,receive){
    const id=JSON.stringify([r.route,r.mode,r.node3,r.picks,r.plan])
    if(checked.has(id))continue
    checked.add(id)
-   const s=create(c,r.mode,r.picks,r.node3,r.rolls,r.route),a=s.encode(r.plan)
+   const s=create(c,r.mode,r.picks,r.node3,r.rolls,r.route,r.weaponMain),a=s.encode(r.plan)
    const [ns,fs]=[6,7].map(j=>{
     const list=bank(r.mode,r.picks,j)
     return list.profiles.concat(list.sturdy)
@@ -131,7 +141,7 @@ function solver(c,tid,count,receive){
      legal++
      if(!q.issue){
       const z=q.z,margin=Math.min(...q.gates.map(g=>g[1]))
-      keepWin(z,margin,()=>({...r,total:z.total,over:z.over,min:q.life.min,margin,rolls:[n.rolls,f.rolls]}),r.route)
+      keepWin(z,margin,()=>({...r,total:z.total,over:z.over,min:q.life.min,margin,weaponMain:n.weaponMain,rolls:[n.rolls,f.rolls]}),r.route)
      }
     }
     yield
@@ -157,11 +167,11 @@ function solver(c,tid,count,receive){
   const banks=[6,7].map(w=>bank(mode,picks,w))
   const first=banks.map(b=>!warming&&round>0&&rand()<.23?pick(b.profiles.slice(0,6)):b.profiles[0])
   const rolls=first.map(p=>p.rolls)
-  const s=create(c,mode,picks,node3,rolls,route)
+  const s=create(c,mode,picks,node3,rolls,route,first[0].weaponMain)
   let pending=null,grid=null,nearValue=-Infinity,lastRefine=-100
-  function record(a,q,used,merit){
+  function record(a,q,used,merit,weaponMain=first[0].weaponMain){
    const z=q.z,win=!q.issue,margin=Math.min(...q.gates.map(x=>x[1]))
-   const make=()=>({total:z.total,over:z.over,mode,route,node3,picks,rolls:used,plan:s.decode(a),win,margin,min:q.life.min,reason:q.issue,thread:tid+1})
+   const make=()=>({total:z.total,over:z.over,mode,route,node3,picks,weaponMain,rolls:used,plan:s.decode(a),win,margin,min:q.life.min,reason:q.issue,thread:tid+1})
    if(win)keepWin(z,margin,make,route)
    else if(merit!==undefined){
     consider('near',merit,make)
@@ -190,7 +200,7 @@ function solver(c,tid,count,receive){
    if(n===first[0]&&f===first[1])return true
    tried++;affixChecks++;routeCounts[route]++
    const q=evaluateRolls(s,c,a,n,f)
-   if(q&&!q.z.invalid){legal++;record(a,q,[n.rolls,f.rolls])}
+   if(q&&!q.z.invalid){legal++;record(a,q,[n.rolls,f.rolls],undefined,n.weaponMain)}
    return true
   }
   const templateId=mode+':'+route
