@@ -1,5 +1,19 @@
 # 潮汐 · Browndust2 Battle Tools
 
+## 水之统治者 T15 本机求解器 5.4.0
+
+**[直接下载 Windows 64 位 EXE](https://github.com/accleracter/Browndust2-battletools/releases/download/v5.4.0/Tide-T15-5.4.0-win-x64.exe)**　·　[含示例的完整 ZIP](https://github.com/accleracter/Browndust2-battletools/releases/download/v5.4.0/Tide-T15-5.4.0.zip)　·　[离线网页版](https://github.com/accleracter/Browndust2-battletools/releases/download/v5.4.0/Tide-T15-5.4.0.html)　·　[发布说明](https://github.com/accleracter/Browndust2-battletools/releases/tag/v5.4.0)
+
+作者 · 菲比 × Codex
+
+下载 EXE 后双击即可运行，无需配置文件。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 运行时。也可用 Edge 或 Chrome 打开离线 HTML。
+
+在共用装备里录入武器、项链和手套，按实际持有情况设置专属、服装破度和爆发上限，点击「开始求解」。程序使用本机 CPU 比较双 ET、单 ET 和无 ET 的可用路线，并从 T15 往前检查 SP。结果可导出后复算。限时搜索不保证全局最优，模拟结果请在游戏里核对。
+
+[使用说明](solver15/使用说明.txt)　·　[求解器源码与构建方法](solver15/README.md)
+
+## 自由排轴与历代排轴馆 0.3
+
 **[下载 0.3 玩家包 ZIP](https://github.com/accleracter/Browndust2-battletools/releases/download/v0.3.0/Tide-0.3-Offline.zip)**　·　[只下载自由排轴](https://github.com/accleracter/Browndust2-battletools/releases/download/v0.3.0/Tide.html)　·　[只下载历代排轴馆](https://github.com/accleracter/Browndust2-battletools/releases/download/v0.3.0/Tide-History.html)　·　[发行说明与源码](https://github.com/accleracter/Browndust2-battletools/releases/tag/v0.3.0)
 
 下载玩家包后解压，用 Edge 或 Chrome 打开下面任意一个文件。无需安装、登录或连接游戏。

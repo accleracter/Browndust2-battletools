@@ -19,3 +19,8 @@ coverage/
 
 !history/parameters.json
 !history/records.json
+
+!solver15/data.json
+!solver15/routes.json
+!solver15/labels.json
+!solver15/examples/*.json
